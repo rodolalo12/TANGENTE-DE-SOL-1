@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cruce de Tangente de Sol con Meridiana de Sol</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-512.png">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card {
+            background-color: #1e293b;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+        input, select {
+            background-color: #334155;
+            border: 1px solid #475569;
+            color: white;
+            padding: 6px 4px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 14px;
+            width: 100%;
+        }
+        input:focus { outline: 2px solid #3b82f6; background-color: #1e293b; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; border: 1px solid #334155; text-align: center; font-size: 13px; }
+        .label-cell { text-align: left; font-weight: 600; background-color: #1e293b; width: 30%; }
+        .divider-row { background-color: #475569; height: 8px; }
+        .formula-container { background: #000; padding: 15px; border-radius: 8px; border: 1px solid #1e40af; }
+    </style>
+</head>
+<body class="p-3 md:p-6 pb-20">
+
+    <!-- Header Section -->
+    <div class="flex justify-between items-center mb-6 card p-6 border-b-4 border-blue-500">
+        <h1 class="text-xl md:text-2xl font-bold text-blue-400 uppercase tracking-tighter">
+            Cruce de Tangente de Sol con Meridiana de Sol
+        </h1>
+        <svg width="60" height="60" viewBox="0 0 100 100" class="shrink-0">
+            <circle cx="50" cy="50" r="15" fill="#fca311" />
+            <g stroke="#fca311" stroke-width="3">
+                <line x1="50" y1="20" x2="50" y2="5" /> <line x1="50" y1="80" x2="50" y2="95" />
+                <line x1="20" y1="50" x2="5" y2="50" /> <line x1="80" y1="50" x2="95" y2="50" />
+                <line x1="28" y1="28" x2="18" y2="18" /> <line x1="72" y1="72" x2="82" y2="82" />
+                <line x1="28" y1="72" x2="18" y2="82" /> <line x1="72" y1="28" x2="82" y2="18" />
+            </g>
+        </svg>
+    </div>
+
+    <!-- Datos Generales -->
+    <div class="card p-4 mb-6">
+        <h2 class="text-blue-400 font-bold mb-3 uppercase text-sm border-b border-slate-700 pb-2">Datos Generales</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs text-slate-400 mb-1">FECHA</label>
+                <input type="date" id="gen_fecha" onchange="actualizarTodo()">
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-1">HUSO HORARIO (GMT REF)</label>
+                <select id="gen_huso" onchange="actualizarTodo()">
+                </select>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+            <div class="p-4 rounded-lg bg-blue-900/20 border border-blue-500/30">
+                <h3 class="text-blue-400 font-bold mb-3 uppercase text-xs">Datos Tangente de Sol</h3>
+                <div class="grid grid-cols-3 gap-2 mb-2">
+                    <input type="number" id="t_lat_d" placeholder="Lat °">
+                    <input type="number" id="t_lat_m" placeholder="Min '">
+                    <select id="t_lat_h"><option value="N">N</option><option value="S">S</option></select>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <input type="number" id="t_lon_d" placeholder="Lon °">
+                    <input type="number" id="t_lon_m" placeholder="Min '">
+                    <select id="t_lon_h"><option value="W">W</option><option value="E">E</option></select>
+                </div>
+            </div>
+            <div class="p-4 rounded-lg bg-emerald-900/20 border border-emerald-500/30">
+                <h3 class="text-emerald-400 font-bold mb-3 uppercase text-xs">Datos Meridiana de Sol</h3>
+                <div class="grid grid-cols-3 gap-2 mb-2">
+                    <input type="number" id="m_lat_d" placeholder="Lat °">
+                    <input type="number" id="m_lat_m" placeholder="Min '">
+                    <select id="m_lat_h"><option value="N">N</option><option value="S">S</option></select>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <input type="number" id="m_lon_d" placeholder="Lon °">
+                    <input type="number" id="m_lon_m" placeholder="Min '">
+                    <select id="m_lon_h"><option value="W">W</option><option value="E">E</option></select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button onclick="actualizarTodo()" class="w-full bg-blue-600 hover:bg-blue-700 py-4 rounded-xl font-bold mb-8 shadow-xl transition-transform active:scale-95">
+        ACTUALIZAR DATOS
+    </button>
+
+    <!-- TABLA 1: PRECALCULO -->
+    <div class="card p-4 mb-8 overflow-x-auto">
+        <h2 class="text-lg font-bold text-center text-blue-300 uppercase mb-2">Precláculo de la Meridiana</h2>
+        <table>
+            <tr class="bg-slate-800"><th>Concepto</th><th>Cálculo / Resultado</th></tr>
+            <tr>
+                <td class="label-cell">Hora del Paso Meridiano (Almanaque)</td>
+                <td>
+                    <div class="flex gap-1 justify-center">
+                        <input type="number" id="p_hpm_h" placeholder="HH" class="w-16">
+                        <input type="number" id="p_hpm_m" placeholder="MM" class="w-16">
+                        <input type="number" id="p_hpm_s" placeholder="SS" class="w-16">
+                    </div>
+                </td>
+            </tr>
+            <tr><td class="label-cell">Corrección por Longitud (L / 15°)</td><td id="res_corr_long" class="text-yellow-200">-</td></tr>
+            <tr><td class="label-cell">HCG del Paso por Greenwich</td><td id="res_hcg_paso" class="font-bold text-yellow-400">-</td></tr>
+            <tr><td class="label-cell">Corrección por Zona (Huso)</td><td id="res_corr_zona">-</td></tr>
+            <tr><td class="label-cell">Hora Oficial de Paso del Sol</td><td id="res_ho_paso" class="text-xl font-bold text-emerald-400">-</td></tr>
+        </table>
+    </div>
+
+    <!-- TABLA 2 -->
+    <div class="card p-4 mb-8 overflow-x-auto">
+        <h2 class="text-lg font-bold text-center text-blue-300 uppercase mb-4">Cálculos de Tangente y Meridiana</h2>
+        <table class="table-fixed">
+            <thead class="bg-slate-800">
+                <tr><th class="w-1/3">Concepto</th><th class="w-1/3">TANGENTE</th><th class="w-1/3">MERIDIANA</th></tr>
+            </thead>
+            <tbody>
+                <tr class="h-40">
+                    <td class="label-cell">Representación Gráfica</td>
+                    <td>
+                        <svg viewBox="0 0 100 100" class="w-24 mx-auto">
+                            <circle cx="50" cy="50" r="35" stroke="white" fill="none" />
+                            <line x1="50" y1="50" x2="50" y2="15" stroke="white" stroke-width="1.5" />
+                            <text x="50" y="12" text-anchor="middle" fill="white" font-size="10" font-weight="bold">G</text>
+                            <text x="8" y="52" fill="white" font-size="8">W</text>
+                            <text x="88" y="52" fill="white" font-size="8">E</text>
+                            <g id="svg_tangente_dinamico"></g>
+                        </svg>
+                    </td>
+                    <td>
+                        <svg viewBox="0 0 100 80" class="w-24 mx-auto">
+                            <line x1="10" y1="70" x2="90" y2="70" stroke="white" stroke-width="2" />
+                            <line x1="50" y1="70" x2="50" y2="10" stroke="white" stroke-width="1.5" />
+                            <text x="92" y="75" fill="white" font-size="10">S</text>
+                            <text x="2" y="75" fill="white" font-size="10">N</text>
+                            <text x="50" y="8" text-anchor="middle" fill="red" font-size="10">Z</text>
+                        </svg>
+                    </td>
+                </tr>
+                <tr><td class="label-cell">H.O. Observación</td><td><div class="flex gap-1"><input type="number" id="t_ho_h" value="12"><input type="number" id="t_ho_m" value="00"><input type="number" id="t_ho_s" value="00"></div></td><td id="m_ho_val">-</td></tr>
+                <tr><td class="label-cell">Corrección por Zona</td><td id="t_cz_val">-</td><td id="m_cz_val">-</td></tr>
+                <tr><td class="label-cell">H.C.G.</td><td id="t_hcg_val">-</td><td id="m_hcg_val">-</td></tr>
+                <tr><td class="label-cell">A.H.G. Sol (Almanaque)</td><td><div class="flex gap-1"><input type="number" id="t_ahg_d"><input type="number" id="t_ahg_m"><input type="number" id="t_ahg_s"></div></td><td>—</td></tr>
+                <tr><td class="label-cell">Corr. Minutos/Segundos</td><td><div class="flex gap-1"><select id="t_corr_sign" class="w-12"><option value="1">+</option><option value="-1">-</option></select><input type="number" id="t_corr_d"><input type="number" id="t_corr_m"></div></td><td>—</td></tr>
+                <tr><td class="label-cell">A.H.G. Corregido</td><td id="t_ahgc_val" class="font-bold text-yellow-400">-</td><td>—</td></tr>
+                <tr><td class="label-cell">Longitud (L)</td><td id="t_lon_table_val">-</td><td>—</td></tr>
+                <tr><td class="label-cell">A.H.L. Sol</td><td id="t_ahl_val">-</td><td>—</td></tr>
+                <tr><td class="label-cell">Ángulo en el Polo "t"</td><td id="t_polo_val" class="text-blue-300 font-bold">-</td><td>—</td></tr>
+                <tr class="divider-row"><td colspan="3"></td></tr>
+                <tr><td class="label-cell">Declinación (δ)</td><td><div class="flex gap-1"><input type="number" id="t_dec_d"><input type="number" id="t_dec_m"><select id="t_dec_h"><option value="N">N</option><option value="S">S</option></select></div></td><td><div class="flex gap-1"><input type="number" id="m_dec_d"><input type="number" id="m_dec_m"><select id="m_dec_h"><option value="N">N</option><option value="S">S</option></select></div></td></tr>
+                <tr><td class="label-cell">Corr. Declinación</td><td><div class="flex items-center gap-1"><input type="number" id="t_dec_ref" class="opacity-50"><span>→</span><input type="number" id="t_dec_corr"></div></td><td><div class="flex items-center gap-1"><input type="number" id="m_dec_ref" class="opacity-50"><span>→</span><input type="number" id="m_dec_corr"></div></td></tr>
+                <tr><td class="label-cell">Declinación Corregida</td><td id="t_decc_val">-</td><td id="m_decc_val">-</td></tr>
+                <tr class="divider-row"><td colspan="3"></td></tr>
+                <tr><td class="label-cell">Altura Instrumental (Ai)</td><td><div class="flex gap-1"><input type="number" id="t_ai_d"><input type="number" id="t_ai_m"><input type="number" id="t_ai_s"></div></td><td><div class="flex gap-1"><input type="number" id="m_ai_d"><input type="number" id="m_ai_m"><input type="number" id="m_ai_s"></div></td></tr>
+                <tr><td class="label-cell">Corr. Instrumento</td><td><div class="flex gap-1"><select id="t_ci_s" class="w-12"><option value="1">+</option><option value="-1">-</option></select><input type="number" id="t_ci_m"></div></td><td><div class="flex gap-1"><select id="m_ci_s" class="w-12"><option value="1">+</option><option value="-1">-</option></select><input type="number" id="m_ci_m"></div></td></tr>
+                <tr><td class="label-cell">Altura Observada (Ao)</td><td id="t_ao_val">-</td><td id="m_ao_val">-</td></tr>
+                <tr><td class="label-cell">Corr. Depresión</td><td><div class="flex gap-1"><select id="t_cd_s" class="w-12"><option value="1">+</option><option value="-1">-</option></select><input type="number" id="t_cd_m"></div></td><td><div class="flex gap-1"><select id="m_cd_s" class="w-12"><option value="1">+</option><option value="-1">-</option></select><input type="number" id="m_cd_m"></div></td></tr>
+                <tr><td class="label-cell">Altura Aparente (Aa)</td><td id="t_aa_val">-</td><td id="m_aa_val">-</td></tr>
+                <tr><td class="label-cell">Corr. Altura Aparente</td><td><div class="flex gap-1"><select id="t_caa_s" class="w-12"><option value="1">+</option><option value="-1">-</option></select><input type="number" id="t_caa_m"></div></td><td><div class="flex gap-1"><select id="m_caa_s" class="w-12"><option value="1">+</option><option value="-1">-</option></select><input type="number" id="m_caa_m"></div></td></tr>
+                <tr><td class="label-cell">Altura Verdadera (Av)</td><td id="t_av_val" class="font-bold text-emerald-400">-</td><td id="m_av_val" class="font-bold text-emerald-400">-</td></tr>
+                <tr><td class="label-cell">Altura Calculada (Ac)</td><td id="t_ac_val" class="bg-blue-900 font-bold">-</td><td>—</td></tr>
+                <tr><td class="label-cell">Diferencia "i"</td><td id="t_diff_i" class="text-lg font-bold">-</td><td>—</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- TABLAS 3 Y 4 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div class="card p-6 border-l-4 border-blue-500">
+            <h2 class="text-lg font-bold text-blue-300 uppercase mb-4">Tabla 3: Tangente de Sol</h2>
+            <div class="formula-container mb-4"><div id="visual_hc_formula" class="text-sm text-white"></div></div>
+            <div class="bg-slate-800 p-4 rounded-lg text-center mb-6"><p id="res_hc_final" class="text-2xl font-bold text-blue-400">-</p></div>
+            <div class="formula-container mb-4"><div id="visual_az_formula" class="text-xs text-white"></div></div>
+            <div class="flex items-center justify-between gap-4">
+                <div class="bg-slate-800 p-4 rounded-lg flex-1 text-center"><p id="res_zn_final" class="text-2xl font-bold text-emerald-400">-</p></div>
+                <div class="w-32 h-32 bg-black rounded-lg border border-slate-700 p-2">
+                    <svg viewBox="0 0 100 100" id="svg_azimut_cuadrantes">
+                        <line x1="10" y1="50" x2="90" y2="50" stroke="#334155" stroke-width="0.5" /><line x1="50" y1="10" x2="50" y2="90" stroke="#334155" stroke-width="0.5" />
+                        <text x="50" y="8" text-anchor="middle" fill="red" font-size="8">N</text><text x="50" y="98" text-anchor="middle" fill="white" font-size="8">S</text>
+                        <text x="96" y="53" text-anchor="middle" fill="white" font-size="8">E</text><text x="4" y="53" text-anchor="middle" fill="white" font-size="8">W</text>
+                        <g id="svg_az_vector"></g>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="card p-6 border-l-4 border-emerald-500">
+            <h2 class="text-lg font-bold text-emerald-300 uppercase mb-4">Tabla 4: Latitud por Meridiana</h2>
+            <div class="formula-container mb-6"><div id="visual_lat_formula" class="text-md font-serif italic text-center text-white py-4"></div></div>
+            <div class="bg-slate-800 p-6 rounded-lg text-center border border-emerald-500/20"><p id="res_lat_final" class="text-4xl font-bold text-emerald-400">-</p></div>
+        </div>
+    </div>
+
+    <div class="flex gap-4">
+        <button onclick="exportarExcel()" class="flex-1 bg-green-600 hover:bg-green-700 py-3 rounded-xl font-bold">EXPORTAR EXCEL</button>
+        <button onclick="location.reload()" class="bg-red-900/30 text-red-400 px-6 rounded-xl border border-red-500/20">REINICIAR</button>
+    </div>
+
+    <script>
+        // Logica de registro de Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js')
+            .then(reg => console.log("SW registrado"))
+            .catch(err => console.log("Error SW", err));
+        }
+
+        const getVal = (id) => parseFloat(document.getElementById(id).value) || 0;
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+        const setHtml = (id, val) => { const el = document.getElementById(id); if (el) el.innerHTML = val; };
+
+        function formatDMS(deg) {
+            let absDeg = Math.abs(deg);
+            let d = Math.floor(absDeg);
+            let m = Math.floor((absDeg - d) * 60);
+            let s = Math.round(((absDeg - d) * 60 - m) * 60);
+            if(s === 60) { m++; s = 0; }
+            if(m === 60) { d++; m = 0; }
+            return `${d}° ${m.toString().padStart(2,'0')}' ${s.toString().padStart(2,'0')}"`;
+        }
+
+        function formatTime(decimalHours) {
+            let h = Math.floor(Math.abs(decimalHours)) % 24;
+            let m = Math.floor((Math.abs(decimalHours) % 1) * 60);
+            let s = Math.round(((Math.abs(decimalHours) % 1) * 60 % 1) * 60);
+            return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+        }
+
+        function actualizarTodo() {
+            const rad = Math.PI / 180;
+            const huso = getVal('gen_huso');
+
+            let hpm = getVal('p_hpm_h') + (getVal('p_hpm_m')/60) + (getVal('p_hpm_s')/3600);
+            let m_lon_dec = getVal('m_lon_d') + (getVal('m_lon_m')/60);
+            let m_lon_hem = document.getElementById('m_lon_h').value;
+            let corr_long = (m_lon_hem === 'W') ? (m_lon_dec / 15) : -(m_lon_dec / 15);
+            let hcg_paso = hpm + corr_long;
+            let ho_paso = hcg_paso + huso;
+
+            setTxt('res_corr_long', formatTime(corr_long));
+            setTxt('res_hcg_paso', formatTime(hcg_paso % 24));
+            setTxt('res_corr_zona', formatTime(huso));
+            setTxt('res_ho_paso', formatTime(ho_paso % 24));
+            setTxt('m_ho_val', formatTime(ho_paso % 24));
+
+            let t_ho = getVal('t_ho_h') + (getVal('t_ho_m')/60) + (getVal('t_ho_s')/3600);
+            setTxt('t_cz_val', formatTime(huso));
+            setTxt('m_cz_val', formatTime(huso));
+            
+            let t_lon_hem = document.getElementById('t_lon_h').value;
+            let t_hcg = (t_lon_hem === 'W') ? (t_ho - huso) : (t_ho - huso);
+            setTxt('t_hcg_val', formatTime(t_hcg % 24));
+            setTxt('m_hcg_val', formatTime(hcg_paso % 24));
+
+            let t_ahg = getVal('t_ahg_d') + (getVal('t_ahg_m')/60) + (getVal('t_ahg_s')/3600);
+            let t_corr = (getVal('t_corr_d') + (getVal('t_corr_m')/60)) * getVal('t_corr_sign');
+            let t_ahgc = (t_ahg + t_corr + 360) % 360;
+            setTxt('t_ahgc_val', formatDMS(t_ahgc));
+
+            let t_lon_val = getVal('t_lon_d') + (getVal('t_lon_m')/60);
+            setTxt('t_lon_table_val', formatDMS(t_lon_val) + " " + t_lon_hem);
+
+            let t_ahl = (t_lon_hem === 'W') ? (t_ahgc - t_lon_val + 360) % 360 : (t_ahgc + t_lon_val) % 360;
+            setTxt('t_ahl_val', formatDMS(t_ahl));
+
+            let polo_t = t_ahl <= 180 ? t_ahl : 360 - t_ahl;
+            let polo_h = t_ahl <= 180 ? "W" : "E";
+            setTxt('t_polo_val', formatDMS(polo_t) + " " + polo_h);
+
+            let t_dec = (getVal('t_dec_d') + (getVal('t_dec_m')/60)) + (getVal('t_dec_corr')/60);
+            let t_dec_h = document.getElementById('t_dec_h').value;
+            setTxt('t_decc_val', formatDMS(t_dec) + " " + t_dec_h);
+
+            let m_dec = (getVal('m_dec_d') + (getVal('m_dec_m')/60)) + (getVal('m_dec_corr')/60);
+            let m_dec_h = document.getElementById('m_dec_h').value;
+            setTxt('m_decc_val', formatDMS(m_dec) + " " + m_dec_h);
+
+            const calcAv = (pre) => {
+                let ai = getVal(`${pre}_ai_d`) + (getVal(`${pre}_ai_m`)/60) + (getVal(`${pre}_ai_s`)/3600);
+                let ao = ai + (getVal(`${pre}_ci_m`)/60 * getVal(`${pre}_ci_s`));
+                let aa = ao + (getVal(`${pre}_cd_m`)/60 * getVal(`${pre}_cd_s`));
+                let av = aa + (getVal(`${pre}_caa_m`)/60 * getVal(`${pre}_caa_s`));
+                setTxt(`${pre}_ao_val`, formatDMS(ao));
+                setTxt(`${pre}_aa_val`, formatDMS(aa));
+                setTxt(`${pre}_av_val`, formatDMS(av));
+                return av;
+            };
+            let avT = calcAv('t');
+            let avM = calcAv('m');
+
+            let lat_est = (getVal('t_lat_d') + (getVal('t_lat_m')/60)) * (document.getElementById('t_lat_h').value === 'S' ? -1 : 1);
+            let dec_sign_t = t_dec * (t_dec_h === 'S' ? -1 : 1);
+
+            let hc_rad = Math.asin( (Math.sin(lat_est*rad)*Math.sin(dec_sign_t*rad)) + (Math.cos(lat_est*rad)*Math.cos(dec_sign_t*rad)*Math.cos(polo_t*rad)) );
+            let hc_deg = hc_rad / rad;
+            setTxt('t_ac_val', formatDMS(hc_deg));
+            setTxt('res_hc_final', formatDMS(hc_deg));
+
+            let diff_i = hc_deg - avT;
+            setTxt('t_diff_i', (diff_i >= 0 ? "+" : "-") + " " + formatDMS(Math.abs(diff_i)));
+
+            let az_cos = (Math.sin(dec_sign_t*rad) - Math.sin(lat_est*rad)*Math.sin(hc_rad)) / (Math.cos(lat_est*rad)*Math.cos(hc_rad));
+            let az_deg = Math.acos(Math.max(-1, Math.min(1, az_cos))) / rad;
+            
+            let prefix = lat_est >= 0 ? "N" : "S";
+            let zn = 0;
+            if(prefix === "N") { zn = (polo_h === "W") ? 360 - az_deg : az_deg; } else { zn = (polo_h === "W") ? 180 + az_deg : 180 - az_deg; }
+            setTxt('res_zn_final', Math.round(zn) + "°");
+
+            let dec_sign_m = m_dec * (m_dec_h === 'S' ? -1 : 1);
+            let lat_mer = 90 - (avM - dec_sign_m);
+            setTxt('res_lat_final', formatDMS(lat_mer) + (lat_mer >= 0 ? " N" : " S"));
+
+            setHtml('visual_hc_formula', `Sen(Hc) = (Sen ${lat_est.toFixed(2)}° × Sen ${dec_sign_t.toFixed(2)}°) + (Cos ${lat_est.toFixed(2)}° × Cos ${dec_sign_t.toFixed(2)}° × Cos ${polo_t.toFixed(2)}°)`);
+            setHtml('visual_az_formula', `Cos(Az) = (Sen ${dec_sign_t.toFixed(2)}° - (Sen ${lat_est.toFixed(2)}° × Sen ${hc_deg.toFixed(2)}°)) / (Cos ${lat_est.toFixed(2)}° × Cos ${hc_deg.toFixed(2)}°)`);
+            setHtml('visual_lat_formula', `Lat = 90° - (${avM.toFixed(2)}° Av ${dec_sign_m >= 0 ? '+' : '-'} ${Math.abs(dec_sign_m).toFixed(2)}° δ)`);
+
+            dibujarGraficos(t_ahgc, t_lon_val, t_lon_hem, zn);
+        }
+
+        function dibujarGraficos(ahgc, lon, hem, zn) {
+            const gT = document.getElementById('svg_tangente_dinamico');
+            if(gT) {
+                gT.innerHTML = '';
+                let ahgA = (270 - ahgc) * (Math.PI/180);
+                let lonA = (hem === 'W' ? (270 - lon) : (270 + lon)) * (Math.PI/180);
+                gT.innerHTML += `<line x1="50" y1="50" x2="${50 + 35*Math.cos(ahgA)}" y2="${50 + 35*Math.sin(ahgA)}" stroke="yellow" stroke-dasharray="2" />`;
+                gT.innerHTML += `<circle cx="${50 + 35*Math.cos(ahgA)}" cy="${50 + 35*Math.sin(ahgA)}" r="2" fill="yellow" />`;
+                gT.innerHTML += `<line x1="50" y1="50" x2="${50 + 35*Math.cos(lonA)}" y2="${50 + 35*Math.sin(lonA)}" stroke="#3b82f6" stroke-width="2" />`;
+                gT.innerHTML += `<text x="${50 + 42*Math.cos(lonA)}" y="${50 + 42*Math.sin(lonA)}" fill="#3b82f6" font-size="8" text-anchor="middle">M</text>`;
+            }
+
+            const gAz = document.getElementById('svg_az_vector');
+            if(gAz) {
+                gAz.innerHTML = '';
+                let azA = (zn - 90) * (Math.PI/180);
+                gAz.innerHTML += `<line x1="50" y1="50" x2="${50 + 35*Math.cos(azA)}" y2="${50 + 35*Math.sin(azA)}" stroke="#10b981" stroke-width="2" /><circle cx="${50 + 35*Math.cos(azA)}" cy="${50 + 35*Math.sin(azA)}" r="2" fill="#10b981" />`;
+            }
+        }
+
+        function exportarExcel() {
+            const data = [ ["CRUCE DE TANGENTE Y MERIDIANA - LALO"], ["Fecha", document.getElementById('gen_fecha').value], ["TABLA 1: PRECALCULO"], ["HO Paso Sol", document.getElementById('res_ho_paso').innerText], ["TABLA 2: RESULTADOS"], ["Tangente Zn", document.getElementById('res_zn_final').innerText], ["Tangente Intercepto", document.getElementById('t_diff_i').innerText], ["Meridiana Latitud", document.getElementById('res_lat_final').innerText] ];
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Resultados");
+            XLSX.writeFile(wb, "Navegacion_Lalo_Cruce.xlsx");
+        }
+
+        window.onload = () => {
+            document.getElementById('gen_fecha').valueAsDate = new Date();
+            const huso = document.getElementById('gen_huso');
+            for(let i=-12; i<=14; i++) {
+                let opt = document.createElement('option');
+                opt.value = i;
+                opt.text = `GMT ${(i >= 0 ? '+' : '')}${i} (${i === 0 ? 'Greenwich' : 'Zona ' + Math.abs(i)})`;
+                huso.add(opt);
+            }
+            huso.value = 0;
+            actualizarTodo();
+        };
+    </script>
+</body>
+</html>
